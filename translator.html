@@ -46,6 +46,9 @@ body.on .mic::after{content:"";position:absolute;inset:-8px;border-radius:50%;bo
 #partial{margin:6px 0 0;font-size:22px;line-height:1.35;min-height:1.35em;color:rgba(255,255,255,.88);overflow-wrap:anywhere}
 .note{margin:0 0 16px;padding:14px 16px;border-radius:14px;background:var(--card);font-size:15px}
 .note b{font-weight:700}
+.note small{display:block;margin-top:6px;color:var(--mute);font-size:13px}
+a.btn{display:inline-flex;align-items:center;margin-top:10px;text-decoration:none;font-weight:700;border-color:var(--zh);color:var(--zh)}
+.field small a{color:var(--focus)}
 label.cap{display:block;font-size:13px;color:var(--mute);margin-bottom:6px}
 textarea{display:block;width:100%;min-height:84px;resize:vertical;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--bg);color:var(--ink);font:17px/1.5 "Noto Sans SC","Noto Sans KR",system-ui,sans-serif}
 .bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:14px 0 4px}
@@ -111,6 +114,7 @@ details[open] summary::after{content:"−"}
 <main class="band">
   <div class="wrap">
     <div id="note" class="note" hidden></div>
+    <div id="quota" class="note" hidden></div>
     <label class="cap" for="typed">직접 입력 · 키보드 받아쓰기 — 입력이 멈추면 자동 번역</label>
     <textarea id="typed" lang="zh-CN" placeholder="문장을 입력하거나 붙여넣으세요"></textarea>
     <div class="bar">
@@ -129,6 +133,7 @@ details[open] summary::after{content:"−"}
         <label class="opt"><input type="radio" name="eng" value="claude"><span>Claude 번역 (API 키 필요)<small>번역이 더 자연스럽고 문맥을 이어 갑니다. 쓴 만큼 요금이 나와요.</small></span></label>
         <div class="field"><label for="key">Anthropic API 키</label><input id="key" type="password" autocomplete="off" placeholder="sk-ant-..."><small>키는 이 휴대폰의 브라우저에만 저장되고 Anthropic으로만 보내져요.</small></div>
         <div class="field"><label for="model">모델</label><input id="model" type="text" autocomplete="off" spellcheck="false"></div>
+        <p class="field" style="margin:0"><small>무료 한도를 다 쓰면: API 키가 있으면 자동으로 Claude 번역으로 넘어가고, 없으면 <a href="https://claude.ai/artifact/3CG8nmFMEq6wC4mWAWfKMa">Claude 앱 버전</a>에서 이어서 쓸 수 있어요.</small></p>
       </div>
     </details>
     <details id="help">
@@ -152,6 +157,8 @@ const typed = $('#typed'), list = $('#list'), emptyEl = $('#empty'), toastEl = $
 const clearBtn = $('#clear'), helpEl = $('#help');
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 const DEFAULT_MODEL = 'claude-haiku-5-5';
+const CLAUDE_APP = 'https://claude.ai/artifact/3CG8nmFMEq6wC4mWAWfKMa';
+const quotaEl = $('#quota');
 
 const DIRS = {
   zh2ko: { sr: 'zh-CN', idle: '버튼을 누르고 중국어를 들려주세요', on: '듣는 중 · 중국어', srcLang: 'zh-CN', dstLang: 'ko', pair: 'zh-CN|ko-KR', speak: 'ko-KR' },
@@ -263,7 +270,7 @@ async function viaClaude(it) {
   return r;
 }
 const TR_ERR = {
-  quota: '무료 번역 하루 한도를 넘었어요. 번역 설정에 이메일을 넣으면 한도가 늘어나요',
+  quota: '오늘 무료 번역 한도를 다 썼어요. 위 안내에서 Claude로 이어서 번역할 수 있어요',
   badkey: 'API 키가 맞지 않아요. 번역 설정을 확인해 주세요',
   model: '모델 이름을 찾지 못했어요. 번역 설정의 모델을 확인해 주세요',
   rate: '요청이 몰렸어요. 잠시 후 다시 번역을 눌러 주세요',
@@ -271,10 +278,35 @@ const TR_ERR = {
   nokey: 'Claude 번역을 쓰려면 번역 설정에 API 키를 넣어 주세요',
   fail: '번역하지 못했어요'
 };
+function markQuota() { store.set('rt.quota', today()); showQuota(); }
+function showQuota() {
+  if (store.get('rt.quota', '') !== today() || cfg.engine !== 'free') { quotaEl.hidden = true; return; }
+  quotaEl.replaceChildren();
+  if (cfg.key) {
+    quotaEl.append(el('b', null, '오늘 무료 번역 한도를 다 썼어요. '), document.createTextNode('넣어 둔 API 키로 Claude가 이어서 번역하고 있어요.'));
+  } else {
+    const a = el('a', 'btn', 'Claude 앱에서 이어서 하기'); a.href = CLAUDE_APP;
+    quotaEl.append(el('b', null, '오늘 무료 번역 한도를 다 썼어요. '),
+      document.createTextNode('Claude 앱 버전에서는 무료 번역 한도와 상관없이 Claude가 이어서 번역해요(키보드 받아쓰기로 입력).'),
+      a,
+      el('small', null, '번역 설정에 API 키를 넣어 두면 다음부터는 이 화면에서 자동으로 Claude 번역으로 넘어가요. 이메일을 넣으면 무료 한도도 늘어나요.'));
+  }
+  quotaEl.hidden = false;
+}
 async function translate(it) {
   try {
     if (cfg.engine === 'claude' && !cfg.key) throw { code: 'nokey' };
-    const r = cfg.engine === 'claude' ? await viaClaude(it) : await viaFree(it);
+    let r;
+    if (cfg.engine === 'claude') r = await viaClaude(it);
+    else {
+      try { r = await viaFree(it); }
+      catch (e) {
+        if (!(e && e.code === 'quota')) throw e;
+        markQuota();
+        if (!cfg.key) throw e;
+        r = await viaClaude(it);
+      }
+    }
     it.src = typeof r.src === 'string' && r.src.trim() ? r.src.trim() : it.src;
     it.dst = r.dst.trim(); it.pinyin = ''; it.state = 'ok'; delete it.err;
   } catch (e) {
@@ -430,11 +462,12 @@ emailIn.value = cfg.email; keyIn.value = cfg.key; modelIn.value = cfg.model || D
 emailIn.addEventListener('change', () => { cfg.email = emailIn.value.trim(); saveCfg(); });
 keyIn.addEventListener('change', () => { cfg.key = keyIn.value.trim(); if (cfg.key) { cfg.engine = 'claude'; engInputs.forEach(r => r.checked = r.value === 'claude'); } saveCfg(); });
 modelIn.addEventListener('change', () => { cfg.model = modelIn.value.trim() || DEFAULT_MODEL; modelIn.value = cfg.model; saveCfg(); });
-function saveCfg() { store.set('rt.cfg', cfg); render(); say('설정을 저장했어요'); }
+function saveCfg() { store.set('rt.cfg', cfg); render(); showQuota(); say('설정을 저장했어요'); }
 
 window.addEventListener('pinyinready', render);
 setDir(dir);
 showNote();
+showQuota();
 render();
 items.filter(x => x.state === 'wait').forEach(enqueue);
 }
