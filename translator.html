@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#cf2418">
+<title>중한 실시간 통역</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: quick, calm, an interpreter's monitor in the booth
+   IDEA: a live subtitle strip that rolls as people speak
+   PICTURE: the working tool itself: big mic in a cinnabar booth band, captions below
+   COLOUR and TYPE: cinnabar red for Chinese, ink for Korean, white ground; Noto Sans SC + Noto Sans KR
+   LAYOUT: one 720px column, booth band on top, newest caption first */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0f1012);--ink:light-dark(#141414,#f1f0ec);--mute:light-dark(#6a6a6a,#a4a39f);
+--line:light-dark(#e7e4de,#2a2b2f);--card:light-dark(#f5f3ef,#1a1b1e);
+--zh:light-dark(#cf2418,#ff715e);--booth:light-dark(#cf2418,#8e1a12);--focus:light-dark(#0b4aa2,#8bb6ff)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip;-webkit-text-size-adjust:100%}
+[lang|=zh]{font-family:"Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif}
+.band{padding:clamp(20px,4vw,40px) max(5vw,16px)}
+.wrap{max-width:720px;margin:0 auto}
+button,input{font:inherit}
+button{cursor:pointer}
+button:focus-visible,textarea:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.booth{background:var(--booth);color:#fff}
+.booth button:focus-visible{outline-color:#fff}
+.top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 20px}
+h1{margin:0;font-size:32px;line-height:1.05;font-weight:900;letter-spacing:-.01em}
+.seg{display:flex;border:1.5px solid rgba(255,255,255,.75);border-radius:999px;padding:3px}
+.seg button{min-height:44px;padding:0 16px;border:0;border-radius:999px;background:transparent;color:#fff;font-size:15px;font-weight:500;white-space:nowrap}
+.seg button[aria-pressed=true]{background:#fff;color:var(--booth);font-weight:700}
+.live{display:grid;grid-template-columns:auto minmax(0,1fr);gap:20px;align-items:center;margin-top:26px}
+.mic{position:relative;width:96px;height:96px;border-radius:50%;border:0;background:#fff;color:var(--booth);display:grid;place-items:center;box-shadow:0 10px 24px rgba(0,0,0,.22)}
+.mic svg{width:40px;height:40px}
+.mic .sq{display:none}
+body.on .mic .mi{display:none}body.on .mic .sq{display:block}
+body.on .mic::after{content:"";position:absolute;inset:-8px;border-radius:50%;border:3px solid rgba(255,255,255,.8);animation:pulse 1.4s ease-out infinite}
+@keyframes pulse{from{transform:scale(.92);opacity:1}to{transform:scale(1.22);opacity:0}}
+@media(prefers-reduced-motion:reduce){body.on .mic::after{animation:none}}
+.mic.off{opacity:.55;box-shadow:none}
+#status{margin:0;font-size:16px;font-weight:700}
+#partial{margin:6px 0 0;font-size:22px;line-height:1.35;min-height:1.35em;color:rgba(255,255,255,.88);overflow-wrap:anywhere}
+.note{margin:0 0 16px;padding:14px 16px;border-radius:14px;background:var(--card);font-size:15px}
+.note b{font-weight:700}
+label.cap{display:block;font-size:13px;color:var(--mute);margin-bottom:6px}
+textarea{display:block;width:100%;min-height:84px;resize:vertical;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--bg);color:var(--ink);font:17px/1.5 "Noto Sans SC","Noto Sans KR",system-ui,sans-serif}
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:14px 0 4px}
+#count{margin-right:auto;font-size:13px;color:var(--mute)}
+.btn{min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:999px;background:var(--bg);color:var(--ink);font-size:15px}
+.btn.warn{border-color:var(--zh);color:var(--zh)}
+.list{list-style:none;margin:0;padding:0}
+.card{padding:18px 0;border-top:1px solid var(--line)}
+.card p{margin:0;overflow-wrap:anywhere}
+.src{font-size:20px;line-height:1.4}
+.src[lang|=ko]{color:var(--mute)}
+.src[lang|=zh],.dst[lang|=zh]{color:var(--zh)}
+.py{font-size:14px;color:var(--mute);margin-top:2px!important}
+.dst{font-size:22px;line-height:1.4;font-weight:700;margin-top:8px!important}
+.card:first-child .dst{font-size:32px;line-height:1.25}
+.dst.wait,.dst.err{font-size:16px!important;font-weight:400;color:var(--mute)}
+.acts{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px}
+.mini{min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:999px;background:transparent;color:var(--ink);font-size:14px}
+.tag{font-size:13px;color:var(--mute)}
+.sample{opacity:.75}
+.empty{color:var(--mute);padding:18px 0;margin:0;border-top:1px solid var(--line)}
+details{border-top:1px solid var(--line);padding:4px 0}
+summary{min-height:48px;display:flex;align-items:center;font-weight:700;cursor:pointer;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"+";margin-left:auto;font-size:22px;font-weight:400;color:var(--mute)}
+details[open] summary::after{content:"−"}
+.set{display:grid;gap:14px;padding:4px 0 18px}
+.opt{display:flex;gap:10px;align-items:flex-start;font-size:15px}
+.opt input{width:20px;height:20px;margin:2px 0 0;accent-color:var(--zh);flex:none}
+.opt small,.field small{display:block;color:var(--mute);font-size:13px}
+.field label{display:block;font-size:14px;font-weight:500;margin-bottom:4px}
+.field input{width:100%;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font-size:16px}
+.help{margin:0;padding:4px 0 18px 1.2em;font-size:15px}
+.help li{margin-bottom:6px}
+#toast{position:fixed;left:50%;bottom:20px;transform:translate(-50%,20px);max-width:calc(100% - 32px);padding:10px 18px;border-radius:999px;background:var(--ink);color:var(--bg);font-size:15px;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+@media(max-width:420px){.live{gap:14px}.mic{width:80px;height:80px}.seg button{padding:0 12px;font-size:14px}h1{font-size:28px}}
+</style>
+</head>
+<body>
+<header class="booth band">
+  <div class="wrap">
+    <div class="top">
+      <h1>실시간 통역</h1>
+      <div class="seg" role="group" aria-label="번역 방향">
+        <button type="button" data-dir="zh2ko" aria-pressed="true">중국어 → 한국어</button>
+        <button type="button" data-dir="ko2zh" aria-pressed="false">한국어 → 중국어</button>
+      </div>
+    </div>
+    <div class="live">
+      <button type="button" id="mic" class="mic" aria-pressed="false" aria-label="듣기 시작">
+        <svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2.5" width="6" height="12" rx="3" fill="currentColor"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3.5M8.5 21.5h7"/></svg>
+        <svg class="sq" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2.5" fill="currentColor"/></svg>
+      </button>
+      <div>
+        <p id="status">버튼을 누르고 중국어를 들려주세요</p>
+        <p id="partial" lang="zh-CN"></p>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main class="band">
+  <div class="wrap">
+    <div id="note" class="note" hidden></div>
+    <label class="cap" for="typed">직접 입력 · 키보드 받아쓰기 — 입력이 멈추면 자동 번역</label>
+    <textarea id="typed" lang="zh-CN" placeholder="문장을 입력하거나 붙여넣으세요"></textarea>
+    <div class="bar">
+      <span id="count"></span>
+      <button type="button" class="btn" id="copy">전체 복사</button>
+      <button type="button" class="btn" id="clear">지우기</button>
+    </div>
+    <ol id="list" class="list" aria-live="polite"></ol>
+    <p id="empty" class="empty" hidden>아직 번역된 문장이 없어요.</p>
+
+    <details id="settings">
+      <summary>번역 설정</summary>
+      <div class="set">
+        <label class="opt"><input type="radio" name="eng" value="free"><span>무료 번역 (MyMemory)<small>가입 없이 바로 사용. 하루 5천 자까지, 아래 이메일을 넣으면 5만 자까지.</small></span></label>
+        <div class="field"><label for="email">이메일 (선택)</label><input id="email" type="email" autocomplete="email" placeholder="한도를 늘릴 때만 입력"><small>번역 요청과 함께 MyMemory에 전달돼요.</small></div>
+        <label class="opt"><input type="radio" name="eng" value="claude"><span>Claude 번역 (API 키 필요)<small>번역이 더 자연스럽고 문맥을 이어 갑니다. 쓴 만큼 요금이 나와요.</small></span></label>
+        <div class="field"><label for="key">Anthropic API 키</label><input id="key" type="password" autocomplete="off" placeholder="sk-ant-..."><small>키는 이 휴대폰의 브라우저에만 저장되고 Anthropic으로만 보내져요.</small></div>
+        <div class="field"><label for="model">모델</label><input id="model" type="text" autocomplete="off" spellcheck="false"></div>
+      </div>
+    </details>
+    <details id="help">
+      <summary>마이크가 안 될 때</summary>
+      <ol class="help">
+        <li>아이폰에서는 <b>Safari</b>로 열어야 해요. 아이폰의 Chrome이나 카카오톡·Claude 앱 안에서 열리는 화면에서는 음성 인식이 안 돼요.</li>
+        <li>처음 누를 때 나오는 마이크·음성 인식 허용 질문에 '허용'을 눌러 주세요. 매번 묻는 게 번거로우면 설정 › 앱 › Safari › 마이크를 '허용'으로 바꾸세요.</li>
+        <li>설정 › 일반 › 키보드에서 '받아쓰기 활성화'가 켜져 있어야 해요.</li>
+        <li>그래도 안 되면 위 입력칸을 누르고 키보드를 중국어(간체)로 바꾼 뒤 키보드의 마이크로 받아쓰세요. 입력이 멈추면 자동으로 번역돼요.</li>
+      </ol>
+    </details>
+  </div>
+</main>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+{
+const $ = s => document.querySelector(s);
+const micBtn = $('#mic'), statusEl = $('#status'), partialEl = $('#partial'), noteEl = $('#note');
+const typed = $('#typed'), list = $('#list'), emptyEl = $('#empty'), toastEl = $('#toast'), countEl = $('#count');
+const clearBtn = $('#clear'), helpEl = $('#help');
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+const DEFAULT_MODEL = 'claude-haiku-5-5';
+
+const DIRS = {
+  zh2ko: { sr: 'zh-CN', idle: '버튼을 누르고 중국어를 들려주세요', on: '듣는 중 · 중국어', srcLang: 'zh-CN', dstLang: 'ko', pair: 'zh-CN|ko-KR', speak: 'ko-KR' },
+  ko2zh: { sr: 'ko-KR', idle: '버튼을 누르고 한국어로 말해 주세요', on: '듣는 중 · 한국어', srcLang: 'ko', dstLang: 'zh-CN', pair: 'ko-KR|zh-CN', speak: 'zh-CN' }
+};
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+};
+const SAMPLE = [
+  { id: 1, sample: true, dir: 'zh2ko', state: 'ok', src: '我们下午三点开会，可以吗？', pinyin: 'Wǒmen xiàwǔ sān diǎn kāihuì, kěyǐ ma?', dst: '오후 3시에 회의해도 될까요?' },
+  { id: 2, sample: true, dir: 'zh2ko', state: 'ok', src: '这个样品的分子量分布比上次窄一些。', pinyin: 'Zhège yàngpǐn de fēnzǐliàng fēnbù bǐ shàng cì zhǎi yìxiē.', dst: '이 샘플은 분자량 분포가 지난번보다 조금 좁네요.' }
+];
+
+const cfg = Object.assign({ engine: 'free', email: '', key: '', model: DEFAULT_MODEL }, store.get('rt.cfg', {}));
+let dir = store.get('rt.dir', 'zh2ko'); if (!DIRS[dir]) dir = 'zh2ko';
+let items = store.get('rt.items', null);
+if (!Array.isArray(items) || !items.length) items = SAMPLE.map(x => ({ ...x }));
+let nextId = Date.now();
+let typedDone = 0, typedTimer = 0, toastTimer = 0, clearArm = 0;
+const queue = []; let inflight = 0;
+
+function say(msg) {
+  toastEl.textContent = msg; toastEl.classList.add('show');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2600);
+}
+function save() { store.set('rt.items', items.filter(x => !x.sample).slice(-200)); }
+function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+function today() { const d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
+function usage() { const u = store.get('rt.usage', null); return u && u.date === today() ? u.chars : 0; }
+function addUsage(n) { store.set('rt.usage', { date: today(), chars: usage() + n }); }
+function pinyinOf(t) { try { return window.pinyinPro ? window.pinyinPro.pinyin(t).replace(/ ([，。！？、；：,.!?;:])/g, '$1') : ''; } catch (e) { return ''; } }
+function decode(s) { return new DOMParser().parseFromString(String(s), 'text/html').documentElement.textContent; }
+
+function render() {
+  list.replaceChildren();
+  for (let i = items.length - 1; i >= 0; i--) {
+    const it = items[i], d = DIRS[it.dir] || DIRS.zh2ko, zhSrc = it.dir !== 'ko2zh';
+    if (!it.pinyin && window.pinyinPro && (zhSrc || it.state === 'ok')) it.pinyin = pinyinOf(zhSrc ? it.src : it.dst);
+    const li = el('li', 'card' + (it.sample ? ' sample' : '')); li.dataset.id = it.id;
+    const src = el('p', 'src', it.src); src.lang = d.srcLang; li.append(src);
+    if (zhSrc && it.pinyin) li.append(el('p', 'py', it.pinyin));
+    if (it.state === 'ok') {
+      const dst = el('p', 'dst', it.dst); dst.lang = d.dstLang; li.append(dst);
+      if (!zhSrc && it.pinyin) li.append(el('p', 'py', it.pinyin));
+    } else if (it.state === 'wait') li.append(el('p', 'dst wait', '번역 중…'));
+    else li.append(el('p', 'dst err', it.err || '번역하지 못했어요'));
+    const row = el('div', 'acts');
+    if (it.sample) row.append(el('span', 'tag', '예시 문장 · 시작하면 사라져요'));
+    if (it.state === 'ok' && 'speechSynthesis' in window) { const b = el('button', 'mini', '듣기'); b.type = 'button'; b.dataset.act = 'play'; b.setAttribute('aria-label', '번역 읽어 주기'); row.append(b); }
+    if (it.state === 'err') { const b = el('button', 'mini', '다시 번역'); b.type = 'button'; b.dataset.act = 'retry'; row.append(b); }
+    if (row.childNodes.length) li.append(row);
+    list.append(li);
+  }
+  const real = items.filter(x => !x.sample).length;
+  const parts = [];
+  if (real) parts.push(real + '문장');
+  if (cfg.engine === 'free') parts.push('오늘 무료 번역 ' + usage().toLocaleString() + ' / ' + (cfg.email ? '50,000' : '5,000') + '자');
+  countEl.textContent = parts.join(' · ');
+  emptyEl.hidden = items.length > 0;
+}
+
+/* ---------- translation ---------- */
+function addSegment(text) {
+  text = (text || '').trim(); if (!text) return;
+  if (items.some(x => x.sample)) items = items.filter(x => !x.sample);
+  const it = { id: nextId++, dir, src: text, state: 'wait', tries: 0 };
+  items.push(it); if (items.length > 300) items = items.slice(-300);
+  save(); render(); enqueue(it);
+}
+function enqueue(it) { queue.push(it); pump(); }
+function pump() {
+  while (inflight < 2 && queue.length) {
+    const it = queue.shift(); inflight++;
+    translate(it).finally(() => { inflight--; pump(); });
+  }
+}
+function buildPrompt(it) {
+  const ctx = items.filter(x => !x.sample && x.state === 'ok' && x.id !== it.id && x.dir === it.dir).slice(-3).map(x => x.src).join('\n') || '(none)';
+  const ko2zh = it.dir === 'ko2zh';
+  return 'You are a live ' + (ko2zh ? 'Korean-to-Chinese' : 'Chinese-to-Korean') + ' interpreter. The NEW segment came from speech recognition or typing, so it may lack punctuation or contain misheard words; infer the intended meaning.\n\n' +
+    'Earlier segments (context only, do not translate):\n' + ctx + '\n\nNEW segment:\n' + it.src +
+    '\n\nReply with JSON only, no code fences: {"src": "the NEW segment as clean ' + (ko2zh ? 'Korean' : 'Simplified Chinese') + ' with punctuation fixed", "dst": "natural spoken ' + (ko2zh ? 'Simplified Chinese' : 'Korean') + ' translation of the NEW segment"}';
+}
+async function viaFree(it) {
+  let url = 'https://api.mymemory.translated.net/get?q=' + encodeURIComponent(it.src) + '&langpair=' + encodeURIComponent(DIRS[it.dir].pair);
+  if (cfg.email) url += '&de=' + encodeURIComponent(cfg.email);
+  const res = await fetch(url);
+  const data = await res.json().catch(() => null);
+  const t = data && data.responseData && data.responseData.translatedText;
+  const st = Number(data && data.responseStatus);
+  if (st === 429 || res.status === 429 || /MYMEMORY WARNING/i.test(t || '')) throw { code: 'quota' };
+  if (st !== 200 || !t) throw { code: 'fail' };
+  addUsage(it.src.length);
+  return { src: it.src, dst: decode(t) };
+}
+async function viaClaude(it) {
+  const res = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: { 'x-api-key': cfg.key, 'anthropic-version': '2023-06-01', 'content-type': 'application/json', 'anthropic-dangerous-direct-browser-access': 'true' },
+    body: JSON.stringify({ model: cfg.model || DEFAULT_MODEL, max_tokens: 600, messages: [{ role: 'user', content: buildPrompt(it) }] })
+  });
+  const data = await res.json().catch(() => null);
+  if (!res.ok) throw { code: res.status === 401 || res.status === 403 ? 'badkey' : res.status === 429 || res.status === 529 ? 'rate' : res.status === 404 ? 'model' : 'fail' };
+  const text = ((data && data.content) || []).map(c => c.text || '').join('');
+  const m = text.match(/\{[\s\S]*\}/); if (!m) throw { code: 'fail' };
+  const r = JSON.parse(m[0]);
+  if (!r || typeof r.dst !== 'string' || !r.dst.trim()) throw { code: 'fail' };
+  return r;
+}
+const TR_ERR = {
+  quota: '무료 번역 하루 한도를 넘었어요. 번역 설정에 이메일을 넣으면 한도가 늘어나요',
+  badkey: 'API 키가 맞지 않아요. 번역 설정을 확인해 주세요',
+  model: '모델 이름을 찾지 못했어요. 번역 설정의 모델을 확인해 주세요',
+  rate: '요청이 몰렸어요. 잠시 후 다시 번역을 눌러 주세요',
+  net: '인터넷 연결을 확인해 주세요',
+  nokey: 'Claude 번역을 쓰려면 번역 설정에 API 키를 넣어 주세요',
+  fail: '번역하지 못했어요'
+};
+async function translate(it) {
+  try {
+    if (cfg.engine === 'claude' && !cfg.key) throw { code: 'nokey' };
+    const r = cfg.engine === 'claude' ? await viaClaude(it) : await viaFree(it);
+    it.src = typeof r.src === 'string' && r.src.trim() ? r.src.trim() : it.src;
+    it.dst = r.dst.trim(); it.pinyin = ''; it.state = 'ok'; delete it.err;
+  } catch (e) {
+    const code = (e && e.code) || (e instanceof TypeError ? 'net' : 'fail');
+    it.state = 'err'; it.err = TR_ERR[code] || TR_ERR.fail;
+    if (code === 'rate' && it.tries < 2) {
+      it.tries++;
+      setTimeout(() => { if (it.state === 'err') { it.state = 'wait'; render(); enqueue(it); } }, 3000 * it.tries);
+    }
+    if (code === 'nokey' || code === 'badkey' || code === 'model') $('#settings').open = true;
+  }
+  save(); render();
+}
+
+/* ---------- speech recognition (Safari / Chrome) ---------- */
+let rec = null, want = false, sessCommitted = '', curFull = '', silenceTimer = 0, restarts = [], lastErr = '';
+function pendingOf(full) {
+  if (full.startsWith(sessCommitted)) return full.slice(sessCommitted.length);
+  if (full.length <= sessCommitted.length) { sessCommitted = ''; return full; }
+  return full.slice(sessCommitted.length);
+}
+function commitSpeech() {
+  clearTimeout(silenceTimer);
+  const p = pendingOf(curFull); sessCommitted = curFull; partialEl.textContent = '';
+  if (p.trim()) addSegment(p);
+}
+function setListening(on) {
+  document.body.classList.toggle('on', on);
+  micBtn.setAttribute('aria-pressed', String(on));
+  micBtn.setAttribute('aria-label', on ? '듣기 멈추기' : '듣기 시작');
+  if (on) statusEl.textContent = DIRS[dir].on + ' · 다시 누르면 멈춤';
+}
+function makeRec() {
+  const r = new SR();
+  r.lang = DIRS[dir].sr; r.continuous = true; r.interimResults = true; r.maxAlternatives = 1;
+  r.onstart = () => { sessCommitted = ''; curFull = ''; lastErr = ''; setListening(true); };
+  r.onresult = e => {
+    let full = '', lastFinal = false;
+    for (let i = 0; i < e.results.length; i++) { full += e.results[i][0].transcript; lastFinal = e.results[i].isFinal; }
+    curFull = full;
+    const pending = pendingOf(full);
+    partialEl.textContent = pending.trim();
+    clearTimeout(silenceTimer);
+    if (!pending.trim()) return;
+    if (lastFinal || pending.length > 80) commitSpeech();
+    else silenceTimer = setTimeout(commitSpeech, 1100);
+  };
+  r.onerror = e => {
+    lastErr = e.error;
+    if (e.error === 'no-speech' || e.error === 'aborted') return;
+    if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { want = false; statusEl.textContent = '마이크나 음성 인식이 허용되지 않았어요'; helpEl.open = true; }
+    else if (e.error === 'audio-capture') { want = false; statusEl.textContent = '마이크를 찾지 못했어요'; }
+    else if (e.error === 'language-not-supported') { want = false; statusEl.textContent = '이 기기에서 이 언어 음성 인식을 지원하지 않아요'; }
+    else if (e.error === 'network') statusEl.textContent = '음성 인식 서버에 연결하지 못했어요';
+  };
+  r.onend = () => {
+    commitSpeech();
+    if (want) restart();
+    else { setListening(false); if (!lastErr || lastErr === 'no-speech' || lastErr === 'aborted') statusEl.textContent = DIRS[dir].idle; }
+  };
+  return r;
+}
+function restart() {
+  const now = Date.now();
+  restarts = restarts.filter(t => now - t < 10000); restarts.push(now);
+  if (restarts.length > 6) { want = false; setListening(false); statusEl.textContent = '음성 인식이 자꾸 끊겨요. 다시 눌러 주세요'; return; }
+  setTimeout(() => {
+    if (!want) { setListening(false); return; }
+    try { rec = makeRec(); rec.start(); }
+    catch (err) { want = false; setListening(false); statusEl.textContent = '멈췄어요. 다시 눌러 주세요'; }
+  }, 250);
+}
+function stopListening() { want = false; try { rec && rec.stop(); } catch (e) { setListening(false); } }
+
+micBtn.addEventListener('click', () => {
+  if (!SR) { showNote(); typed.focus(); return; }
+  if (want) { stopListening(); return; }
+  want = true; restarts = [];
+  try { rec = makeRec(); rec.start(); statusEl.textContent = '마이크 여는 중…'; }
+  catch (err) { want = false; statusEl.textContent = '시작하지 못했어요. 다시 눌러 주세요'; }
+});
+document.addEventListener('visibilitychange', () => { if (document.hidden && want) { stopListening(); statusEl.textContent = '화면을 벗어나 멈췄어요. 다시 누르면 이어서 들어요'; } });
+
+function showNote() {
+  if (SR) { noteEl.hidden = true; return; }
+  noteEl.replaceChildren(el('b', null, '이 브라우저에서는 음성 인식을 쓸 수 없어요. '),
+    document.createTextNode('아이폰은 Safari로 열어 주세요. 지금은 아래 입력칸에서 키보드의 마이크로 받아쓰면 자동 번역돼요.'));
+  noteEl.hidden = false; micBtn.classList.add('off');
+}
+
+/* ---------- direction, typing, list actions ---------- */
+function setDir(nd) {
+  if (!DIRS[nd]) return;
+  commitTyped(); if (want) commitSpeech();
+  dir = nd; store.set('rt.dir', dir);
+  document.querySelectorAll('.seg button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.dir === dir)));
+  partialEl.lang = DIRS[dir].srcLang; typed.lang = DIRS[dir].srcLang;
+  if (want) { try { rec && rec.stop(); } catch (e) {} } else statusEl.textContent = DIRS[dir].idle;
+}
+document.querySelectorAll('.seg button').forEach(b => b.addEventListener('click', () => setDir(b.dataset.dir)));
+
+function commitTyped() {
+  clearTimeout(typedTimer);
+  const v = typed.value; if (v.length < typedDone) typedDone = v.length;
+  const t = v.slice(typedDone); typedDone = v.length;
+  if (t.trim()) addSegment(t);
+}
+typed.addEventListener('input', e => {
+  if (e.isComposing) return;
+  clearTimeout(typedTimer);
+  if (typed.value.length < typedDone) typedDone = typed.value.length;
+  if (/[。！？!?\n]\s*$/.test(typed.value.slice(typedDone))) { commitTyped(); return; }
+  typedTimer = setTimeout(commitTyped, 1300);
+});
+typed.addEventListener('compositionend', () => { clearTimeout(typedTimer); typedTimer = setTimeout(commitTyped, 1300); });
+typed.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); commitTyped(); } });
+
+list.addEventListener('click', e => {
+  const b = e.target.closest('button[data-act]'); if (!b) return;
+  const it = items.find(x => String(x.id) === b.closest('li').dataset.id); if (!it) return;
+  if (b.dataset.act === 'retry') { it.state = 'wait'; it.tries = 0; render(); enqueue(it); return; }
+  if (b.dataset.act === 'play') {
+    if (want) say('듣는 중에는 소리가 섞일 수 있어요');
+    try { const u = new SpeechSynthesisUtterance(it.dst); u.lang = DIRS[it.dir].speak; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (err) { say('읽어 주지 못했어요'); }
+  }
+});
+
+$('#copy').addEventListener('click', () => {
+  const txt = items.filter(x => !x.sample && x.state === 'ok').map(x => x.dir === 'ko2zh'
+    ? x.src + '\n→ ' + x.dst + (x.pinyin ? '\n' + x.pinyin : '')
+    : x.src + (x.pinyin ? '\n' + x.pinyin : '') + '\n→ ' + x.dst).join('\n\n');
+  if (!txt) { say('복사할 번역이 없어요'); return; }
+  try { navigator.clipboard.writeText(txt).then(() => say('복사했어요'), () => say('복사가 막혔어요. 문장을 길게 눌러 선택해 주세요')); }
+  catch (err) { say('복사가 막혔어요. 문장을 길게 눌러 선택해 주세요'); }
+});
+
+clearBtn.addEventListener('click', () => {
+  if (!clearArm) {
+    clearBtn.textContent = '한 번 더 누르면 삭제'; clearBtn.classList.add('warn');
+    clearArm = setTimeout(() => { clearArm = 0; clearBtn.textContent = '지우기'; clearBtn.classList.remove('warn'); }, 3000);
+    return;
+  }
+  clearTimeout(clearArm); clearArm = 0; clearBtn.textContent = '지우기'; clearBtn.classList.remove('warn');
+  items = []; queue.length = 0; typed.value = ''; typedDone = 0;
+  save(); render(); say('모두 지웠어요');
+});
+
+/* ---------- settings ---------- */
+const engInputs = document.querySelectorAll('input[name=eng]');
+engInputs.forEach(r => { r.checked = r.value === cfg.engine; r.addEventListener('change', () => { cfg.engine = r.value; saveCfg(); }); });
+const emailIn = $('#email'), keyIn = $('#key'), modelIn = $('#model');
+emailIn.value = cfg.email; keyIn.value = cfg.key; modelIn.value = cfg.model || DEFAULT_MODEL;
+emailIn.addEventListener('change', () => { cfg.email = emailIn.value.trim(); saveCfg(); });
+keyIn.addEventListener('change', () => { cfg.key = keyIn.value.trim(); if (cfg.key) { cfg.engine = 'claude'; engInputs.forEach(r => r.checked = r.value === 'claude'); } saveCfg(); });
+modelIn.addEventListener('change', () => { cfg.model = modelIn.value.trim() || DEFAULT_MODEL; modelIn.value = cfg.model; saveCfg(); });
+function saveCfg() { store.set('rt.cfg', cfg); render(); say('설정을 저장했어요'); }
+
+window.addEventListener('pinyinready', render);
+setDir(dir);
+showNote();
+render();
+items.filter(x => x.state === 'wait').forEach(enqueue);
+}
+</script>
+<script src="https://cdn.jsdelivr.net/npm/pinyin-pro@3.29.5/dist/index.js" onload="window.dispatchEvent(new Event('pinyinready'))" async></script>
+</body>
+</html>
