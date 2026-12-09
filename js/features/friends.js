@@ -8,6 +8,7 @@ import { weekSummary } from '../core/records.js';
 import { makeFriendCode, makeGiftCode, parseCode } from '../core/share.js';
 import { treeById } from '../data/trees.js';
 import { renderScene } from '../art/scene.js';
+import { importGarmin } from './workout.js';
 import { esc, bar, backButton, title } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
 import { toast, chime, confetti, copyText } from '../ui/effects.js';
@@ -108,6 +109,7 @@ export const actions = {
     const parsed = parseCode(document.getElementById('code-input')?.value || '');
     if (!parsed) return toast('코드를 읽을 수 없어요. 처음부터 끝까지 복사했는지 확인해 주세요.');
     if (parsed.kind === 'friend') addFriend(parsed.friend);
+    else if (parsed.kind === 'workouts') importGarmin(parsed.list);
     else receiveGift(parsed.gift);
   },
 

@@ -7,6 +7,7 @@ import { ZONES, maxHr, zoneFromHr, workoutPoints, capEarn } from '../core/scorin
 import { earnedOn } from '../core/records.js';
 import { ACTIVITIES, MOODS, INTENSITIES, activityOf } from '../data/lists.js';
 import { newId } from '../data/store.js';
+import { parseCode } from '../core/share.js';
 import { esc, radioChips, money, title, fold, moreList } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
 import { toast, chime } from '../ui/effects.js';
@@ -30,6 +31,39 @@ export function addWorkout({ type, date, min, hr, intensity, mood = '', note = '
   gain({ sun: earned });
   settle();
   return { zone, points, earned };
+}
+
+/* ---------- Garmin 운동 코드: 루틴 저녁 브리핑(카톡)이 보내는 SPR1.… ---------- */
+
+// 같은 Garmin 운동은 한 번만(redeemed에 'gm…' id), 7일 넘은 것은 빼고,
+// 같은 날 같은 종류를 비슷한 시간(±5분)으로 이미 적었으면 손으로 적은 것으로 보고 건너뛴다.
+export function importGarmin(list) {
+  const s = ctx.state;
+  const today = todayKey();
+  const oldest = addDays(today, -BACKDATE_DAYS);
+  let added = 0, sun = 0, skipped = 0;
+  for (const w of list) {
+    if (s.redeemed.includes(w.gid) || w.date > today || w.date < oldest) {
+      skipped++;
+      continue;
+    }
+    s.redeemed.push(w.gid);
+    if (s.log.some((x) => x.date === w.date && x.type === w.type && Math.abs(x.min - w.min) <= 5)) {
+      skipped++;
+      continue;
+    }
+    const r = addWorkout({ type: w.type, date: w.date, min: w.min, hr: w.hr, intensity: 2, note: 'Garmin에서 가져옴' });
+    added++;
+    sun += r.earned;
+  }
+  if (!added) {
+    settle();
+    rerender();
+    return toast('새로 가져올 운동이 없어요 (이미 받았거나 직접 적은 운동이에요)');
+  }
+  chime('ok');
+  rerender();
+  toast(`Garmin 운동 ${added}개를 기록했어요 · 햇살 +${sun}` + (skipped ? ` (건너뜀 ${skipped}개)` : ''));
 }
 
 /* ---------- 단축어 연동: 'min=30&hr=135&type=run' 형태의 문장 ---------- */
@@ -81,8 +115,8 @@ export function view(state, ui) {
       </form>
       ${fold(
         '단축어 값 붙여넣기',
-        `<input data-input="workout.paste" placeholder="min=30&hr=135&type=run" autocomplete="off" autocapitalize="off" aria-label="단축어 값">
-        <p class="tiny">아이폰 단축어가 복사한 심박 값을 붙여넣으면 위 칸이 채워져요. 만드는 방법은 설정에 있어요.</p>`
+        `<input data-input="workout.paste" placeholder="min=30&hr=135&type=run 또는 SPR1.…" autocomplete="off" autocapitalize="off" aria-label="단축어 값 또는 Garmin 운동 코드">
+        <p class="tiny">아이폰 단축어가 복사한 심박 값을 붙여넣으면 위 칸이 채워져요. 만드는 방법은 설정에 있어요. 저녁 카톡의 🌳 Garmin 운동 코드는 메시지를 통째로 붙여넣으면 바로 기록돼요.</p>`
       )}
     </section>
     <section class="card">
@@ -206,6 +240,11 @@ export const actions = {
   },
 
   'workout.paste': (input) => {
+    const code = input.value.includes('SPR1.') ? parseCode(input.value) : null;
+    if (code?.kind === 'workouts') {
+      input.value = '';
+      return importGarmin(code.list);
+    }
     const log = parseLogText(input.value);
     const form = document.querySelector('[data-form="workout.save"]');
     if (!log || !form) return;
