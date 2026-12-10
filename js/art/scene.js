@@ -2,7 +2,7 @@
 // 각 층은 art/ 안의 같은 이름 파일이 그린다. 층 순서를 바꾸려면 이 파일만 고치면 된다.
 // 대지·친구는 여러 개를 놓을 수 있고, 아이템마다 위치(custom[id].pos)와 색(custom[id].hue)을 고를 수 있다.
 import { nextUid, radial, hueDefs, tint } from './svg.js';
-import { treeArt } from './tree.js';
+import { treeArt, BASE } from './tree.js';
 import { spiritArt } from './spirit.js';
 import { worldArt, lightOf } from './worlds.js';
 import { skyArt } from './sky.js';
@@ -37,13 +37,19 @@ export function renderScene({ growth = 0, stage = 0, tree, equipped = {}, custom
   const many = (slot, art) => placed(equipped, slot).map((id) => tint(move(slot, id, custom[id]?.pos, art(id)), uid, hue(id))).join('');
   const wear = Object.fromEntries(['hat', 'face', 'neck', 'hand'].map((s) => [s, one(s)]));
   const light = lightOf(one('world'), hour);
+  // 다 자란 세계수는 수관이 장면 폭을 넘는다. 넘는 만큼만 가로로 좁혀(많아야 10%쯤) 양옆이 잘리지 않게 한다. 키는 그대로라 끝까지 자란다.
+  const half = t.clusters.reduce((m, c) => Math.max(m, Math.abs(c.x - BASE.x) + c.r), 0) + 4;
+  const sx = Math.min(1, (VIEW.w / 2 - 6) / half);
+  const fit = (body) => (sx < 1 && body ? `<g transform="translate(${BASE.x} 0) scale(${sx.toFixed(3)} 1) translate(${-BASE.x} 0)">${body}</g>` : body);
   const layers = [
     hueDefs(uid, HUES),
     worldArt(one('world'), uid, hour),
     skyArt(one('sky'), uid),
-    t.svg,
-    stage >= 2 ? tint(bloomArt(one('bloom'), t.clusters, uid), uid, hue(one('bloom'))) : '',
-    stage >= 2 ? tint(ornamentArt(one('ornament'), t.anchors, uid), uid, hue(one('ornament'))) : '',
+    fit(
+      t.svg +
+        (stage >= 2 ? tint(bloomArt(one('bloom'), t.clusters, uid), uid, hue(one('bloom'))) : '') +
+        (stage >= 2 ? tint(ornamentArt(one('ornament'), t.anchors, uid), uid, hue(one('ornament'))) : '')
+    ),
     many('land', (id) => landArt(id, uid)),
     many('companion', (id) => companionArt(id, uid)),
     spirit
