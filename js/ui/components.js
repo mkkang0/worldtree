@@ -1,9 +1,10 @@
 // 여러 화면에서 같이 쓰는 큰 조각 (장면 그림, 지갑, 퀘스트 카드, 세계수 선택, 그래프).
 import { renderScene } from '../art/scene.js';
+import { seasonOf } from '../art/worlds.js';
 import { withPreview } from '../data/items/index.js';
 import { TREES, treeById } from '../data/trees.js';
 import { stageOf, plantXp, progress, STAGES, LAST_STAGE } from '../core/scoring.js';
-import { moodOf } from '../core/records.js';
+import { moodOf, dayMarks } from '../core/records.js';
 import { todayKey, daysBetween } from '../core/dates.js';
 import { questsFor, weekGoal } from '../core/quests.js';
 import { festivalState, festivalOn, STAMP_GOAL } from '../core/festivals.js';
@@ -49,6 +50,8 @@ export function sceneSvg(state, { equipped = {}, base = state.equipped, custom =
     hour: nowHour(),
     label: `${treeById(state.plant.species).label}과 정령 ${state.settings.name}`,
     festival: festivalOn()?.particle || '', // 축제 동안 눈 · 꽃잎 · 낙엽 · 물방울 (사진처럼 멈춘 그림은 festival: '' 로 끈다)
+    season: seasonOf(), // 기본 배경의 계절 (봄 들꽃 · 가을 낙엽 · 겨울 눈)
+    marks: dayMarks(state), // 오늘 한 일 (금빛 반짝임 · 이슬방울 · 별). 작은 미리보기는 marks: null 로 끈다
     ...rest,
   });
 }

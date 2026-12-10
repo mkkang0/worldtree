@@ -1,5 +1,5 @@
 // 기록 집계(하루·주간·연속 일수 등). 상태를 읽기만 한다.
-import { DAILY_SUN_CAP, CUP_GOAL, CARE_REWARD, MISSION_WATER, MISSION_REWARD_LIMIT } from './config.js';
+import { DAILY_SUN_CAP, DAILY_STAR_CAP, CUP_GOAL, CARE_REWARD, MISSION_WATER, MISSION_REWARD_LIMIT } from './config.js';
 import { xpOf, cupsWater } from './scoring.js';
 import { todayKey, addDays, weekStart } from './dates.js';
 import { DEFAULT_MISSIONS } from '../data/lists.js';
@@ -130,6 +130,19 @@ export function moodOf(state, day = todayKey()) {
   if (earned >= 60 || starsOn(state, day) >= 60) return 'joy';
   if (earned > 0 || studyMinOn(state, day) > 0 || missionsDone(state, day) >= 3) return 'happy';
   return 'calm';
+}
+
+// 오늘 한 일을 장면에 보여 줄 양 (각 0~1): sun = 운동 햇살, water = 식단 미션·물, star = 공부 별빛. 돌보기(이슬 주기·햇살 쬐기)도 조금 보탠다.
+// 장면(art/scene.js의 dayMarksArt)이 이 값만큼 금빛 반짝임 · 이슬방울 · 작은 별을 그린다.
+export function dayMarks(state, day = todayKey()) {
+  const care = state.care[day] || {};
+  const part = (v, cap) => Math.max(0, Math.min(1, v / cap));
+  const water = Math.min(missionsDone(state, day), MISSION_REWARD_LIMIT) * MISSION_WATER + cupsWater(state.cups[day] || 0) + (care.water ? CARE_REWARD : 0);
+  return {
+    sun: part(earnedOn(state, day) + (care.sun ? CARE_REWARD : 0), DAILY_SUN_CAP),
+    water: part(water, MISSION_REWARD_LIMIT * MISSION_WATER + cupsWater(CUP_GOAL)),
+    star: part(starsOn(state, day), DAILY_STAR_CAP),
+  };
 }
 
 /* ---------- 주간 리포트 ---------- */

@@ -45,6 +45,13 @@
 /* 섬 주민이 좌우로 거닌다 */
 .stroll { animation: stroll 8s ease-in-out infinite; }
 
+/* 세계수가 한 단계 자라는 순간 (축하 창, art/scene.js의 grewFrom): 이전 모습이 사라지면서 새 모습이 밑동에서 자라난다.
+   움직임을 끈 폰에서는 animation이 없으니 새 모습만 보인다 (.grow-old는 기본이 안 보임). */
+.grow-old, .grow-new { transform-box: view-box; transform-origin: 150px 292px; }
+.grow-old { opacity: 0; animation: grow-old 2.8s ease-in-out both; }
+.grow-new { animation: grow-new 2.8s ease-out both; }
+.grow-spark { opacity: 0; animation: grow-spark 1.5s ease-out both; }
+
 /* 빛 효과 */
 .rise { animation: rise 9s ease-in infinite; }
 .fall { animation: fall 8s linear infinite; }
@@ -94,6 +101,9 @@ main.entering > *:nth-child(4) { animation-delay: .12s; }
 @keyframes starfall { 0% { transform: translate(75px, -100px); opacity: 0; } 15% { opacity: 1; } 100% { transform: translate(-75px, 100px); opacity: 0; } }
 @keyframes legend { from { background-position: 0 0, 0% 50%; } to { background-position: 0 0, 300% 50%; } }
 @keyframes stroll { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-22px); } 30% { transform: translateX(-22px) translateY(-2px); } 40% { transform: translateX(-22px); } 75% { transform: translateX(18px); } 85% { transform: translateX(18px) translateY(-3px); } }
+@keyframes grow-old { 0%, 28% { opacity: 1; transform: scale(1); } 62%, 100% { opacity: 0; transform: scale(1.14); } }
+@keyframes grow-new { 0%, 28% { opacity: 0; transform: scale(.76); } 66% { opacity: 1; transform: scale(1.035); } 82%, 100% { opacity: 1; transform: scale(1); } }
+@keyframes grow-spark { 0% { opacity: 0; translate: 0 6px; } 25% { opacity: 1; } 100% { opacity: 0; translate: 0 -34px; } }
 @keyframes enter { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 
 @media (prefers-reduced-motion: reduce) {

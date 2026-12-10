@@ -79,7 +79,7 @@ function outfits(state) {
   const cards = state.outfits
     .map((o, i) =>
       o
-        ? `<div class="outfit"><span class="outfit-art">${sceneSvg(state, { base: o.equipped, custom: o.custom, label: `코디 ${i + 1}`, festival: '' })}</span>
+        ? `<div class="outfit"><span class="outfit-art">${sceneSvg(state, { base: o.equipped, custom: o.custom, label: `코디 ${i + 1}`, festival: '', marks: null })}</span>
           <span class="tiny">코디 ${i + 1}</span>
           <div class="outfit-btns"><button class="btn small" data-act="garden.outfitWear" data-arg="${i}">입기</button>
           <button class="x" data-act="garden.outfitSave" data-arg="${i}" aria-label="코디 ${i + 1}에 지금 모습 덮어쓰기">${icon('edit')}</button></div></div>`

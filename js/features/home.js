@@ -174,7 +174,7 @@ export function stageUpModal(state, ui) {
     <div class="intro"><span class="eyebrow">GROWING UP</span>
     <h1 id="stageup-title">'${STAGES[stage].name}'(으)로 자랐어요</h1>
     <p class="muted">${STAGE_LINES[stage] || ''}</p></div>
-    <div class="celebrate-art">${sceneSvg(state, { mood: 'joy' })}</div>
+    <div class="celebrate-art">${sceneSvg(state, { mood: 'joy', grewFrom: stage > 0 ? { stage: stage - 1, growth: Math.max(0, STAGES[stage].at - 1) / STAGES[LAST_STAGE].at } : null })}</div>
     <p class="tiny center">정령 ${esc(state.settings.name)}: “${done ? '함께해 줘서 고마워요!' : '다음 단계도 같이 가요!'}”</p>
     ${done
       ? `<div class="row two"><button class="btn ghost" data-act="modal.close">나중에</button><button class="btn gold" data-act="home.completeOpen">${icon('forest')} 숲에 심기</button></div>`

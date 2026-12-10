@@ -278,6 +278,8 @@
 .forest-card .art { border-radius: 12px; overflow: hidden; }
 .forest-card .art svg { width: 100%; height: auto; display: block; }
 .forest-card b { font-family: var(--font-serif); }
+.grove { border-radius: 16px; overflow: hidden; border: 1px solid var(--line); margin-bottom: 8px; }
+.grove svg { display: block; width: 100%; height: auto; }
 .forest-card.locked .art { filter: grayscale(1) brightness(.55); opacity: .55; }
 .friend { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); }
 .friend:last-child { border-bottom: 0; }

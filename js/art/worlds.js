@@ -119,49 +119,110 @@ function shootingStar(uid, x, y, delay, dur = 7) {
   );
 }
 
+/* ---------- 계절 (기본 배경에만) ---------- */
+// 여름 낮의 색을 기준으로, 계절마다 같은 비율만큼 색을 옮긴다. 그래서 새벽·노을·밤에도 그 시간의 빛이 남는다.
+// 상점에서 산 배경(WORLDS)은 계절을 타지 않는다.
+const SUMMER = { top: '#86b072', bottom: '#56804c', rim: '#c4e0a8', hill: '#94b48c', wood: '#6f9a6a' };
+const SEASON = {
+  spring: { top: '#9ccf80', bottom: '#5f9450', rim: '#d9f2b8', hill: '#a9cc9c', wood: '#8dbb78' },
+  autumn: { top: '#b3a25f', bottom: '#7c6c3e', rim: '#ecd9a0', hill: '#c8a472', wood: '#c0703a' },
+  winter: { top: '#f1f5fa', bottom: '#c3d2e2', rim: '#ffffff', hill: '#dde6ef', wood: '#93a7ad' },
+};
+export const seasonOf = (date = new Date()) => ['winter', 'winter', 'spring', 'spring', 'spring', 'summer', 'summer', 'summer', 'autumn', 'autumn', 'autumn', 'winter'][date.getMonth()];
+
+const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+// key 자리의 색(color)을 그 계절 색으로. 계절이 없거나 여름이면 그대로.
+function tone(season, key, color) {
+  if (!SEASON[season]) return color;
+  const from = rgb(SUMMER[key]);
+  const to = rgb(SEASON[season][key]);
+  let c = rgb(color).map((v, i) => Math.max(0, Math.min(255, (v * to[i]) / from[i])));
+  if (season === 'winter') {
+    // 눈빛은 색이 옅다: 밝기는 두고 채도만 조금 뺀다 (밤의 눈 언덕이 새파랗게 뜨지 않게)
+    const gray = c[0] * 0.3 + c[1] * 0.59 + c[2] * 0.11;
+    c = c.map((v) => v + (gray - v) * 0.35);
+  }
+  return '#' + c.map((v) => Math.round(v).toString(16).padStart(2, '0')).join('');
+}
+const seasonGround = (uid, season, top, bottom, rim, lum = 1) => ground(uid, tone(season, 'top', top), tone(season, 'bottom', bottom), tone(season, 'rim', rim)) + seasonBits(season, tone(season, 'rim', rim), lum);
+const hill = (season, color, far = false) => (far && season !== 'winter' ? color : tone(season, 'hill', color));
+
+// 땅 위의 계절 표시: 봄 들꽃 · 가을 낙엽 · 겨울 눈 더미. snow = 그 시간의 눈 색, lum = 밝기(밤에는 낮춘다)
+function seasonBits(season, snow, lum) {
+  if (!SEASON[season]) return '';
+  const r = rng('season-' + season);
+  const spot = () => {
+    const x = n(6 + r() * (W - 12));
+    return { x, y: n(rimY(x) + 7 + r() * (H - rimY(x) - 14)) };
+  };
+  if (season === 'spring')
+    return times(26, () => {
+      const { x, y } = spot();
+      const c = ['#ffffff', '#ffd1e0', '#ffe27a', '#e6d4ff'][Math.floor(r() * 4)];
+      return `<circle cx="${x}" cy="${y}" r="${n(1.1 + r() * 0.9)}" fill="${c}" opacity="${n(0.92 * lum)}"/><circle cx="${x}" cy="${y}" r=".45" fill="#f2b84b" opacity="${lum}"/>`;
+    });
+  if (season === 'autumn')
+    return times(20, () => {
+      const { x, y } = spot();
+      const c = ['#e0784a', '#f0a050', '#c0502a', '#ffc65a'][Math.floor(r() * 4)];
+      return `<path d="M0 -3.4 Q2.8 -.6 0 3.4 Q-2.8 -.6 0 -3.4Z" fill="${c}" opacity="${n(0.9 * lum)}" transform="translate(${x} ${y}) rotate(${n(r() * 180)}) scale(1 .7)"/>`;
+    });
+  // 겨울: 가장자리에 쌓인 눈 더미와 반짝이는 눈가루
+  return (
+    times(6, (i) => {
+      const x = n(20 + i * 52 + r() * 20);
+      return `<ellipse cx="${x}" cy="${n(rimY(x) + 5 + r() * 3)}" rx="${n(16 + r() * 16)}" ry="${n(3 + r() * 2)}" fill="${snow}" opacity=".75"/>`;
+    }) +
+    times(14, () => {
+      const { x, y } = spot();
+      return `<circle cx="${x}" cy="${y}" r="${n(0.5 + r() * 0.6)}" fill="#ffffff" opacity="${n(0.9 * lum)}"/>`;
+    })
+  );
+}
+
 /* ---------- 시간대 (기본 배경) ---------- */
 
-const dawn = (uid) =>
+const dawn = (uid, season) =>
   sky(uid, [[0, '#f6d7d0'], [0.55, '#fbe9d2'], [1, '#f3efdc']]) +
   glow(`sun-${uid}`, 230, 210, 90, '#ffd9a0', 0.7) +
   sunRays(uid, 230, 210, '#ffe2b8', 0.2) +
   cloud(70, 0.9, '#fff3ea', 0.75, 10) +
-  ridge('dawn-a', 250, 40, '#c7b3bd', 0.5) +
-  ridge('dawn-b', 272, 26, '#a9b8a1', 0.6) +
-  treeline('dawn', 282, '#8ea489', 0.55) +
+  ridge('dawn-a', 250, 40, hill(season, '#c7b3bd', true), 0.5) +
+  ridge('dawn-b', 272, 26, hill(season, '#a9b8a1'), 0.6) +
+  treeline('dawn', 282, tone(season, 'wood', '#8ea489'), 0.55) +
   mist(uid, 270, '#fff4e6', 0.6) +
-  ground(uid, '#8fae7f', '#5d7d55', '#c9dcb2');
+  seasonGround(uid, season, '#8fae7f', '#5d7d55', '#c9dcb2');
 
-const day = (uid) =>
+const day = (uid, season) =>
   sky(uid, [[0, '#cfe5f2'], [0.6, '#eef4ea'], [1, '#f1f3e2']]) +
   glow(`sun-${uid}`, 70, 70, 70, '#fff6d8', 0.8) +
   sunRays(uid, 70, 70, '#fff6d8', 0.22) +
   cloud(56, 1, '#ffffff', 0.85, 6) +
   cloud(104, 0.7, '#ffffff', 0.7, 28, 60) +
-  ridge('day-a', 248, 44, '#a9c6c9', 0.55) +
-  ridge('day-b', 270, 28, '#94b48c', 0.65) +
-  treeline('day', 282, '#6f9a6a', 0.6) +
-  ground(uid, '#86b072', '#56804c', '#c4e0a8');
+  ridge('day-a', 248, 44, hill(season, '#a9c6c9', true), 0.55) +
+  ridge('day-b', 270, 28, hill(season, '#94b48c'), 0.65) +
+  treeline('day', 282, tone(season, 'wood', '#6f9a6a'), 0.6) +
+  seasonGround(uid, season, '#86b072', '#56804c', '#c4e0a8');
 
-const dusk = (uid) =>
+const dusk = (uid, season) =>
   sky(uid, [[0, '#4a4a7a'], [0.45, '#c9817a'], [0.8, '#f2c38e'], [1, '#f6dcae']]) +
   glow(`sun-${uid}`, 90, 240, 80, '#ffcf8a', 0.85) +
   cloud(80, 0.9, '#f3b8a0', 0.6, 14, 54) +
-  ridge('dusk-a', 252, 40, '#6b5470', 0.55) +
-  ridge('dusk-b', 274, 26, '#5a5262', 0.7) +
-  treeline('dusk', 284, '#3f3a48', 0.75) +
-  ground(uid, '#6a6a4f', '#3f4434', '#c99f7a');
+  ridge('dusk-a', 252, 40, hill(season, '#6b5470', true), 0.55) +
+  ridge('dusk-b', 274, 26, hill(season, '#5a5262'), 0.7) +
+  treeline('dusk', 284, tone(season, 'wood', '#3f3a48'), 0.75) +
+  seasonGround(uid, season, '#6a6a4f', '#3f4434', '#c99f7a', 0.75);
 
-const night = (uid) =>
+const night = (uid, season) =>
   sky(uid, [[0, '#0d1430'], [0.6, '#1d2c4f'], [1, '#2b3d55']]) +
   stars('night', 70, 230) +
   shootingStar(uid, 70, 40, 3, 11) +
   glow(`moon-${uid}`, 232, 64, 40, '#e8ecff', 0.55) +
   `<circle cx="232" cy="64" r="11" fill="#f4f1e2"/><circle cx="229" cy="62" r="1.8" fill="#dcd6c0"/><circle cx="231" cy="69" r="1.2" fill="#dcd6c0"/><circle cx="237" cy="60" r="10" fill="#1a2747"/>` +
-  ridge('night-a', 252, 40, '#1b2a3f', 0.8) +
-  ridge('night-b', 274, 26, '#16233a', 0.9) +
-  treeline('night', 284, '#0f1a2c', 0.9) +
-  ground(uid, '#24402f', '#132219', '#4f7a5a');
+  ridge('night-a', 252, 40, hill(season, '#1b2a3f', true), 0.8) +
+  ridge('night-b', 274, 26, hill(season, '#16233a'), 0.9) +
+  treeline('night', 284, tone(season, 'wood', '#0f1a2c'), 0.9) +
+  seasonGround(uid, season, '#24402f', '#132219', '#4f7a5a', 0.45);
 
 export function timeOfDay(hour) {
   if (hour >= 5 && hour < 10) return dawn;
@@ -416,6 +477,6 @@ const LIGHT = {
 const TIME_LIGHT = (hour) => (hour >= 5 && hour < 10 ? LIGHT.dawn : hour >= 10 && hour < 17 ? LIGHT.day : hour >= 17 && hour < 20 ? LIGHT.dusk : LIGHT.night);
 export const lightOf = (id, hour) => LIGHT[id] || (WORLDS[id] ? LIGHT.day : TIME_LIGHT(hour));
 
-export function worldArt(id, uid, hour) {
-  return withPaint((WORLDS[id] || timeOfDay(hour))(uid), `w${uid}`, { scale: 4, freq: 0.06, seed: 9 });
+export function worldArt(id, uid, hour, season = '') {
+  return withPaint(WORLDS[id] ? WORLDS[id](uid) : timeOfDay(hour)(uid, season), `w${uid}`, { scale: 4, freq: 0.06, seed: 9 });
 }
