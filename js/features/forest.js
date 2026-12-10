@@ -1,5 +1,5 @@
 // 더보기 > 세계수의 숲 (완성한 세계수 모음)
-import { STAGES, LAST_STAGE } from '../core/scoring.js';
+import { STAGES, LAST_STAGE, plantXp, stageOf } from '../core/scoring.js';
 import { TREES, treeById } from '../data/trees.js';
 import { renderScene } from '../art/scene.js';
 import { JOURNEY_DAYS } from '../core/config.js';
@@ -17,7 +17,10 @@ export function view(state) {
       <div class="grid">${TREES.map((t) => {
         const have = done.has(t.id);
         const growing = state.plant.species === t.id;
-        const art = renderScene({ growth: have ? 1 : 0.62, stage: have ? LAST_STAGE : 4, tree: t, spirit: false, hour: 12, label: t.label });
+        // 완성한 나무는 다 자란 모습, 키우는 중이면 지금 크기 그대로, 못 만난 나무는 중간 크기 실루엣
+        const xp = plantXp(state);
+        const mine = growing && !have;
+        const art = renderScene({ growth: have ? 1 : mine ? Math.min(1, xp / STAGES[LAST_STAGE].at) : 0.62, stage: have ? LAST_STAGE : mine ? stageOf(xp) : 4, tree: t, spirit: false, hour: 12, label: t.label });
         return `<div class="forest-card ${have || growing ? '' : 'locked'}">
           <div class="art">${art}</div>
           <b>${have || growing ? t.label : '???'}</b>

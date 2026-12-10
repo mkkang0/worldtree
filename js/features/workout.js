@@ -139,7 +139,7 @@ function workoutFields(v, { minDate } = {}) {
   const lo = minDate && minDate < addDays(day, -BACKDATE_DAYS) ? minDate : addDays(day, -BACKDATE_DAYS);
   return `
     <div class="activity-tiles" role="radiogroup" aria-label="운동 종류">${[...ACTIVITIES, ...(ACTIVITIES.some((a) => a.id === v.type) ? [] : [activityOf(v.type)])]
-      .map((a) => `<label class="tile"><input type="radio" name="type" value="${a.id}" ${a.id === v.type ? 'checked' : ''}><span><em>${a.emoji}</em>${a.label}</span></label>`)
+      .map((a) => `<label class="tile"><input type="radio" name="type" value="${a.id}" ${a.id === v.type ? 'checked' : ''}><span><em>${icon(a.ic)}</em>${a.label}</span></label>`)
       .join('')}</div>
     <div class="row two fields">
       <label>날짜<input name="date" type="date" value="${v.date}" min="${lo}" max="${day}" required></label>
@@ -164,7 +164,7 @@ export function workoutRow(e) {
   const act = activityOf(e.type);
   return `<li>
     <button class="log-body" data-act="workout.edit" data-arg="${esc(e.id)}" aria-label="운동 기록 고치기">
-      <span><b>${dateLabel(e.date)}</b> · ${act.emoji} ${act.label} ${e.min}분${e.hr ? ` · ${e.hr}bpm` : ''} ${mood ? mood.emoji : ''}</span>
+      <span><b>${dateLabel(e.date)}</b> · ${icon(act.ic, 'act')} ${act.label} ${e.min}분${e.hr ? ` · ${e.hr}bpm` : ''} ${mood ? mood.emoji : ''}</span>
       <span class="tiny">${ZONES[e.zone].label}${e.note ? ` · ${esc(e.note)}` : ''}</span>
     </button>
     <div class="right"><b>${money('sun', e.earned, true)}</b>

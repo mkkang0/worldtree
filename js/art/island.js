@@ -253,6 +253,29 @@ export function islandMap({ growth, stage, tree, equipped = {}, custom = {}, moo
   );
 }
 
+// 홈 '나의 섬' 카드의 작은 그림: 내 나무 색, 섬 풀 색, 지은 건물 수(6채까지), 나라 문장 깃발.
+export function isleThumb({ palette, grass = '#8ccc72', built = 0, emblem = '' }) {
+  const x = 30, y = 30;
+  const house = (j) => {
+    const hx = [8, 15, 39, 46, 22, 33][j];
+    const hy = y + 1 + (j > 3 ? 3 : 0);
+    return `<rect x="${hx}" y="${hy}" width="5.5" height="5" fill="#fbf1dc"/><path d="M${hx - 1} ${hy} l3.75 -3.6 l3.75 3.6Z" fill="#d9584a"/>`;
+  };
+  return (
+    `<svg class="isle-thumb" viewBox="0 0 60 48" aria-hidden="true">` +
+    `<rect width="60" height="48" rx="12" fill="#7cc4e8"/>` +
+    `<ellipse cx="14" cy="9" rx="7" ry="2.6" fill="#fff" opacity=".8"/><ellipse cx="47" cy="13" rx="5" ry="2" fill="#fff" opacity=".6"/>` +
+    `<path d="M4 ${y + 8} Q${x} ${y + 26} 56 ${y + 8}Z" fill="#7a5f45"/>` +
+    `<ellipse cx="${x}" cy="${y + 8}" rx="27" ry="7" fill="${grass}"/>` +
+    `<rect x="${x - 2}" y="${y - 8}" width="4" height="17" rx="1" fill="${palette.trunk[1]}"/>` +
+    `<ellipse cx="${x}" cy="${y - 12}" rx="14" ry="10.5" fill="${palette.canopy[1]}"/><ellipse cx="${x - 4.5}" cy="${y - 15}" rx="6.5" ry="4.5" fill="${palette.canopy[2]}" opacity=".8"/>` +
+    times(Math.min(6, built), house) +
+    (emblem ? `<line x1="52" y1="${y + 6}" x2="52" y2="${y - 12}" stroke="#6b4a2f" stroke-width="1.2"/><path d="M52 ${y - 12} h-11 v8 h11Z" fill="#fffaf0" stroke="#d9b45a" stroke-width=".6"/><text x="46.5" y="${y - 5.6}" font-size="6" text-anchor="middle">${emblem}</text>` : '') +
+    `<path d="M0 ${y + 14} q5 -2 10 0 t10 0 t10 0 t10 0 t10 0 t10 0 V48 H0Z" fill="#fff" opacity=".28"/>` +
+    `</svg>`
+  );
+}
+
 // 군도 지도: 섬들을 다리로 이은 작은 그림 (섬 화면 위쪽 띠). isles = [{ species, palette, grass, locked }]
 export const STRIP = { step: 92, h: 92 };
 export function archipelagoArt(isles, selected, emblem = '') {

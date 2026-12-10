@@ -1,7 +1,7 @@
 // 장면 조립: 배경 → 하늘 소품 → 세계수(잎 색 · 꽃·열매 · 가지 장식) → 대지 소품 → 정령 친구 → 정령 → 빛 효과.
 // 각 층은 art/ 안의 같은 이름 파일이 그린다. 층 순서를 바꾸려면 이 파일만 고치면 된다.
 // 대지·친구는 여러 개를 놓을 수 있고, 아이템마다 위치(custom[id].pos)와 색(custom[id].hue)을 고를 수 있다.
-import { nextUid, radial, hueDefs, tint } from './svg.js';
+import { nextUid, radial, hueDefs, tint, rng, times, n } from './svg.js';
 import { treeArt, BASE } from './tree.js';
 import { spiritArt } from './spirit.js';
 import { worldArt, lightOf } from './worlds.js';
@@ -28,8 +28,26 @@ const move = (slot, id, pos, body) => {
   return `<g transform="${tf}">${body}</g>`;
 };
 
-// opts: { growth 0~1, stage, tree(data/trees.js 항목), equipped, custom, mood, hour, spirit(정령 표시 여부) }
-export function renderScene({ growth = 0, stage = 0, tree, equipped = {}, custom = {}, mood = 'calm', hour = 12, spirit = true, label = '세계수' }) {
+// 축제 동안 장면에 날리는 것 (섬 지도와 같은 종류: 눈 · 꽃잎 · 낙엽 · 물방울). 움직이는 요소라 붓 질감 필터는 씌우지 않는다.
+function festivalFall(kind) {
+  const r = rng('scene-fest-' + kind);
+  return times(18, () => {
+    const x = n(r() * VIEW.w);
+    const d = n(r() * 8);
+    const rot = n(r() * 180);
+    if (kind === 'bubble') return `<circle class="rise" style="animation-delay:-${d}s" cx="${x}" cy="${n(270 + r() * 70)}" r="${n(2 + r() * 3)}" fill="#ffffff55" stroke="#fff" stroke-width=".8"/>`;
+    const shape =
+      kind === 'leaf'
+        ? `<path d="M0 -5 Q4 -1 0 5 Q-4 -1 0 -5Z" fill="${['#e0784a', '#f0a050', '#c0502a', '#ffc65a'][Math.floor(r() * 4)]}" transform="rotate(${rot})"/>`
+        : kind === 'snow'
+          ? `<circle r="${n(1.6 + r() * 2)}" fill="#fff" stroke="#9db9d6" stroke-width=".6" opacity=".95"/>`
+          : `<ellipse rx="3" ry="1.8" fill="#ffc6d9" transform="rotate(${rot})"/>`;
+    return `<g class="fall" style="animation-delay:-${d}s;animation-duration:${n(8 + r() * 5)}s"><g transform="translate(${x} ${n(-30 + r() * 200)})">${shape}</g></g>`;
+  });
+}
+
+// opts: { growth 0~1, stage, tree(data/trees.js 항목), equipped, custom, mood, hour, spirit(정령 표시 여부), festival(축제의 particle 이름) }
+export function renderScene({ growth = 0, stage = 0, tree, equipped = {}, custom = {}, mood = 'calm', hour = 12, spirit = true, label = '세계수', festival = '' }) {
   const uid = nextUid();
   const hue = (id) => custom[id]?.hue || 0;
   const one = (slot) => placed(equipped, slot)[0];
@@ -58,6 +76,7 @@ export function renderScene({ growth = 0, stage = 0, tree, equipped = {}, custom
     // 장면 전체에 배경의 빛을 얹어 나무·소품·정령이 같은 빛 아래 있는 것처럼
     `<rect width="${VIEW.w}" height="${VIEW.h}" fill="${light.color}" opacity="${light.wash}" style="mix-blend-mode:multiply" pointer-events="none"/>`,
     tint(effectArt(one('fx'), uid, t), uid, hue(one('fx'))),
+    festival ? `<g pointer-events="none">${festivalFall(festival)}</g>` : '',
     // 가장자리를 살짝 어둡게 해 깊이감을 준다
     `<defs>${radial(`vg-${uid}`, [[0.55, '#000', 0], [1, '#000', 0.22]], { r: 0.75 })}</defs><rect width="${VIEW.w}" height="${VIEW.h}" fill="url(#vg-${uid})" pointer-events="none"/>`,
   ];

@@ -7,7 +7,7 @@ import { icon } from '../ui/icons.js';
 
 export function view(state) {
   const entries = [
-    ['island', 'forest', '나의 섬', ''],
+    ['island', 'island', '나의 섬', ''],
     ['vocab', 'book', 'N3 단어 퀴즈', `익힘 ${knownCount(state)} / ${VOCAB.length} · 오늘 복습 ${vocabSummary(state).due}개`],
     ['games', 'sparkle', '가나 퀴즈', `${state.kana.plays}판`],
     ['forest', 'forest', '세계수의 숲', `${new Set(state.dex.map((d) => d.species)).size} / ${TREES.length} 완성`],

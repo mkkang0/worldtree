@@ -6,7 +6,7 @@ import { stageOf, plantXp, progress, STAGES, LAST_STAGE } from '../core/scoring.
 import { moodOf } from '../core/records.js';
 import { todayKey, daysBetween } from '../core/dates.js';
 import { questsFor, weekGoal } from '../core/quests.js';
-import { festivalState, STAMP_GOAL } from '../core/festivals.js';
+import { festivalState, festivalOn, STAMP_GOAL } from '../core/festivals.js';
 import { itemById } from '../data/items/index.js';
 import { WEEK_REWARD, JOURNEY_DAYS } from '../core/config.js';
 import { esc, bar, rewardHtml, money, CURRENCIES, title } from './dom.js';
@@ -25,7 +25,7 @@ export function festivalCard(state, { compact = false } = {}) {
   const prize = itemById(f.prize);
   if (compact) {
     const sub = claimed ? `선물 받음 ✓ · ${left}일 남음` : `도장 ${Math.min(stamps, STAMP_GOAL)} / ${STAMP_GOAL} · ${left}일 남음`;
-    const btn = ready ? '<button class="btn small gold" data-act="festival.claim">🎁 선물 받기</button>' : `<button class="btn small fest-go" data-act="${claimed ? 'festival.shop' : 'island.open'}">${claimed ? '한정 아이템' : '도장판'}</button>`;
+    const btn = ready ? `<button class="btn small gold" data-act="festival.claim">${icon('gift')} 선물 받기</button>` : `<button class="btn small fest-go" data-act="${claimed ? 'festival.shop' : 'island.open'}">${claimed ? '한정 아이템' : '도장판'}</button>`;
     return `<section class="card fest-banner fest-${f.id}"><span class="em">${f.emoji}</span><span class="grow"><b>${f.name}</b><span class="tiny">${sub}</span></span>${btn}</section>`;
   }
   const cells = Array.from({ length: STAMP_GOAL }, (_, i) => `<i class="${i < stamps ? 'on' : ''}">${i < stamps ? f.emoji : i + 1}</i>`).join('');
@@ -33,7 +33,7 @@ export function festivalCard(state, { compact = false } = {}) {
     <div class="fest-head"><span class="em">${f.emoji}</span><span class="grow"><b>${f.name} <small class="fest-left">${left}일 남음</small></b><span class="tiny">${f.line}</span></span><span class="tiny fest-count">${Math.min(stamps, STAMP_GOAL)} / ${STAMP_GOAL}</span></div>
     <div class="stamps" role="img" aria-label="축제 도장 ${Math.min(stamps, STAMP_GOAL)} / ${STAMP_GOAL}">${cells}</div>
     <p class="tiny">${claimed ? `선물 '${prize.name}'을(를) 받았어요. 축제를 마음껏 즐겨요!` : `축제 동안 기록한 날마다 도장 하나 · ${STAMP_GOAL}개 모으면 '${prize.name}' 선물`}</p>
-    <div class="fest-btns">${ready ? '<button class="btn small gold" data-act="festival.claim">🎁 선물 받기</button>' : ''}<button class="btn small soft" data-act="festival.shop">🎉 축제 한정 아이템</button></div>
+    <div class="fest-btns">${ready ? `<button class="btn small gold" data-act="festival.claim">${icon('gift')} 선물 받기</button>` : ''}<button class="btn small soft" data-act="festival.shop">${icon('sparkle')} 축제 한정 아이템</button></div>
   </section>`;
 }
 
@@ -48,6 +48,7 @@ export function sceneSvg(state, { equipped = {}, base = state.equipped, custom =
     mood: moodOf(state),
     hour: nowHour(),
     label: `${treeById(state.plant.species).label}과 정령 ${state.settings.name}`,
+    festival: festivalOn()?.particle || '', // 축제 동안 눈 · 꽃잎 · 낙엽 · 물방울 (사진처럼 멈춘 그림은 festival: '' 로 끈다)
     ...rest,
   });
 }

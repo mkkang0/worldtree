@@ -33,7 +33,7 @@ function roundRect(g, x, y, w, h, r) {
 }
 
 async function sceneImage(state) {
-  const svg = sceneSvg(state).replace('<svg ', `<svg width="${SCENE_W}" height="${SCENE_H}" `);
+  const svg = sceneSvg(state, { festival: '' }).replace('<svg ', `<svg width="${SCENE_W}" height="${SCENE_H}" `);
   const img = new Image();
   img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
   await img.decode();

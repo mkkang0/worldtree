@@ -1,19 +1,19 @@
 // 화면에 나오는 선택지 목록. 항목을 추가·수정하면 바로 반영된다.
 
-// 운동 종류 (기록할 때 고르는 4가지). 스트레칭의 id 'yoga'는 예전 기록과 퀘스트를 이어 쓰려고 그대로 둔다.
+// 운동 종류 (기록할 때 고르는 4가지). ic는 화면에 그리는 선 아이콘(ui/icons.js) 이름, emoji는 글자만 들어가는 곳에 쓴다. 스트레칭의 id 'yoga'는 예전 기록과 퀘스트를 이어 쓰려고 그대로 둔다.
 export const ACTIVITIES = [
-  { id: 'run', emoji: '🏃', label: '러닝' },
-  { id: 'bike', emoji: '🚴', label: '자전거' },
-  { id: 'strength', emoji: '🏋️', label: '근력' },
-  { id: 'yoga', emoji: '🧘', label: '스트레칭' },
+  { id: 'run', emoji: '🏃', ic: 'run', label: '러닝' },
+  { id: 'bike', emoji: '🚴', ic: 'bike', label: '자전거' },
+  { id: 'strength', emoji: '🏋️', ic: 'dumbbell', label: '근력' },
+  { id: 'yoga', emoji: '🧘', ic: 'stretch', label: '스트레칭' },
 ];
 
 // 예전에 고를 수 있던 종류 (지난 기록을 보여줄 때만)
 const PAST_ACTIVITIES = [
-  { id: 'walk', emoji: '🚶', label: '걷기' },
-  { id: 'swim', emoji: '🏊', label: '수영' },
-  { id: 'dance', emoji: '💃', label: '댄스' },
-  { id: 'etc', emoji: '✨', label: '기타' },
+  { id: 'walk', emoji: '🚶', ic: 'walk', label: '걷기' },
+  { id: 'swim', emoji: '🏊', ic: 'swim', label: '수영' },
+  { id: 'dance', emoji: '💃', ic: 'note', label: '댄스' },
+  { id: 'etc', emoji: '✨', ic: 'sparkle', label: '기타' },
 ];
 
 export const activityOf = (id) => ACTIVITIES.find((a) => a.id === id) || PAST_ACTIVITIES.find((a) => a.id === id) || PAST_ACTIVITIES[3];

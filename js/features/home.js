@@ -8,7 +8,8 @@ import { earnedOn, minutesOn, missionsDone, allMissions, needsRest, studyMinOn, 
 import { LINES, STAGE_LINES, fill } from '../data/lines.js';
 import { activeSubjects } from '../data/lists.js';
 import { buildingById, islandLevel, workOf } from '../data/buildings.js';
-import { isleName, nationName } from '../data/isles.js';
+import { isleName, nationName, themeOf } from '../data/isles.js';
+import { isleThumb } from '../art/island.js';
 import { builtCount, buildingNow, residentCount, isleCount, openRequests } from '../core/island.js';
 import { festivalState } from '../core/festivals.js';
 import { itemById } from '../data/items/index.js';
@@ -141,15 +142,15 @@ function islandLink(state) {
   // 섬 소식은 아래 작은 칩으로 (선물 · 부탁)
   const asks = openRequests(state);
   const chips = [
-    residentCount(state) && state.island.giftDay !== todayKey() ? '<i>🎁 선물</i>' : '',
-    asks.length ? `<i class="${asks.some((q) => q.ready) ? 'ready' : ''}">💌 부탁 ${asks.length}${asks.some((q) => q.ready) ? ' ✓' : ''}</i>` : '',
+    residentCount(state) && state.island.giftDay !== todayKey() ? `<i>${icon('gift')} 선물</i>` : '',
+    asks.length ? `<i class="${asks.some((q) => q.ready) ? 'ready' : ''}">${icon('mail')} 부탁 ${asks.length}${asks.some((q) => q.ready) ? ' ✓' : ''}</i>` : '',
   ].join('');
   const gift = '';
   const nationLabel = state.island.nation.name ? `${state.island.nation.emblem || '🗺️'} ${esc(state.island.nation.name)}` : nation;
   const sub = b
     ? `${b.emoji} ${b.name}${l.lv > 1 ? ` Lv.${l.lv}로 올리는 중` : ' 짓는 중'} · ${Math.floor((l.progress / need) * 100)}%${gift}`
     : `${nation ? `${nationLabel} · 섬 ${isleCount(state)}개` : islandLevel(built).name} · 건물 ${built}${nation ? '' : ' / 8'} · 주민 ${residentCount(state)}명${gift}`;
-  return `<button class="card garden-link" data-act="island.open"><span class="em">🏝️</span><span class="grow"><b>나의 섬</b><span class="tiny">${sub}</span>${b ? bar(l.progress / need) : ''}${chips ? `<span class="link-chips">${chips}</span>` : ''}</span>${icon('right')}</button>`;
+  return `<button class="card garden-link" data-act="island.open">${isleThumb({ palette: treeById(state.plant.species).palette, grass: (themeOf(state.plant.species).grass || [])[0], built, emblem: esc(state.island.nation.emblem || '') })}<span class="grow"><b>나의 섬</b><span class="tiny">${sub}</span>${b ? bar(l.progress / need) : ''}${chips ? `<span class="link-chips">${chips}</span>` : ''}</span>${icon('right')}</button>`;
 }
 
 // 하루 목표를 정한 과목들 (예: 🇯🇵 30/60분 · 🇨🇳 60/60분 ✓)
